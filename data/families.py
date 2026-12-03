@@ -1,0 +1,146 @@
+"""Benchmark families as msolve-format text (variables, characteristic, polynomials).
+
+Every generator returns (variables, polynomials) with polynomials as strings over the integers;
+`to_ms` reduces nothing itself: the engine and msolve read coefficients modulo the characteristic.
+Random families take an explicit seed so every instance is reproducible.
+"""
+
+from __future__ import annotations
+
+import itertools
+import random
+import re
+
+
+def normalize(poly: str, variables: list[str], p: int) -> str:
+    """Collect like terms modulo p and print each monomial once (msolve 0.6.5 does not merge
+    repeated monomials, so every instance is written in this form)."""
+    acc: dict[tuple, int] = {}
+    for sign, body in re.findall(r"([+-]?)([^+-]+)", poly.replace(" ", "")):
+        c, e = 1, [0] * len(variables)
+        for f in body.split("*"):
+            if f[0].isdigit():
+                c *= int(f)
+            else:
+                v, _, k = f.partition("^")
+                e[variables.index(v)] += int(k) if k else 1
+        key = tuple(e)
+        acc[key] = (acc.get(key, 0) + (-c if sign == "-" else c)) % p
+    key = lambda e: (-sum(e), [-x for x in reversed(e)])     # grevlex, largest first
+    terms = [_term(c, dict(zip(variables, e))) for e, c in sorted(acc.items(), key=lambda kv: key(kv[0])) if c]
+    return _sum(terms)
+
+
+def to_ms(variables: list[str], polys: list[str], p: int) -> str:
+    polys = [normalize(f, variables, p) for f in polys]
+    return ",".join(variables) + "\n" + str(p) + "\n" + ",\n".join(polys) + "\n"
+
+
+def _term(c: int, mono: dict[str, int]) -> str:
+    parts = [str(c)] + [v if e == 1 else f"{v}^{e}" for v, e in mono.items() if e]
+    return "*".join(parts)
+
+
+def _sum(terms: list[str]) -> str:
+    s = "+".join(t for t in terms if t)
+    return s.replace("+-", "-") if s else "0"
+
+
+def katsura(n: int):
+    """Katsura-n: n+1 unknowns x0..xn."""
+    xs = [f"x{i}" for i in range(n + 1)]
+    X = lambda i: xs[abs(i)] if abs(i) <= n else None
+    polys = []
+    for m in range(n):
+        terms = []
+        for l in range(-n, n + 1):
+            a, b = X(l), X(m - l)
+            if a and b:
+                terms.append(f"{a}^2" if a == b else f"{a}*{b}")   # msolve misreads x*x
+        terms.append(f"-{xs[m]}")
+        polys.append(_sum(terms))
+    polys.append(_sum([X(l) for l in range(-n, n + 1)] + ["-1"]))
+    return xs, polys
+
+
+def cyclic(n: int):
+    xs = [f"x{i}" for i in range(n)]
+    polys = []
+    for k in range(1, n):
+        polys.append(_sum(["*".join(xs[(i + j) % n] for j in range(k)) for i in range(n)]))
+    polys.append("*".join(xs) + "-1")
+    return xs, polys
+
+
+def eco(n: int):
+    xs = [f"x{i}" for i in range(1, n + 1)]
+    polys = []
+    for k in range(1, n - 1):
+        inner = [xs[k - 1]] + [f"{xs[i - 1]}*{xs[i + k - 1]}" for i in range(1, n - k)]
+        polys.append(_sum([f"{t}*{xs[n - 1]}" for t in inner] + [f"-{k}"]))
+    polys.append(_sum(xs[: n - 1] + ["1"]))
+    return xs, polys
+
+
+def noon(n: int):
+    xs = [f"x{i}" for i in range(1, n + 1)]
+    polys = []
+    for i in range(n):
+        terms = [f"10*{xs[i]}*{xs[j]}^2" for j in range(n) if j != i]
+        polys.append(_sum(terms + [f"-11*{xs[i]}", "10"]))
+    return xs, polys
+
+
+def reimer(n: int):
+    xs = [f"x{i}" for i in range(1, n + 1)]
+    polys = []
+    for k in range(2, n + 2):
+        polys.append(_sum([f"{2 if i % 2 == 0 else -2}*{xs[i]}^{k}" for i in range(n)] + ["-1"]))
+    return xs, polys
+
+
+def _monomials(nv: int, maxdeg: int):
+    for d in range(maxdeg + 1):
+        for c in itertools.combinations_with_replacement(range(nv), d):
+            e = [0] * nv
+            for i in c:
+                e[i] += 1
+            yield e
+
+
+def random_dense(nv: int, neq: int, d: int, p: int, seed: int):
+    """neq random dense polynomials of degree d in nv variables (all coefficients nonzero mod p)."""
+    rng = random.Random(seed)
+    xs = [f"x{i}" for i in range(1, nv + 1)]
+    mons = list(_monomials(nv, d))
+    polys = []
+    for _ in range(neq):
+        polys.append(_sum([_term(rng.randrange(1, p), dict(zip(xs, e))) for e in mons]))
+    return xs, polys
+
+
+def critical_points(nv: int, d: int, p: int, seed: int):
+    """Critical points of the projection onto x1 restricted to f = 0, f random dense of degree d:
+    f, df/dx2, ..., df/dxn (a zero-dimensional system for generic f)."""
+    rng = random.Random(seed)
+    xs = [f"x{i}" for i in range(1, nv + 1)]
+    mons = list(_monomials(nv, d))
+    coef = {tuple(e): rng.randrange(1, p) for e in mons}
+    polys = [_sum([_term(c, dict(zip(xs, e))) for e, c in coef.items()])]
+    for v in range(1, nv):
+        terms = []
+        for e, c in coef.items():
+            if e[v]:
+                e2 = list(e); e2[v] -= 1
+                terms.append(_term(c * e[v] % p, dict(zip(xs, e2))))
+        polys.append(_sum(terms))
+    return xs, polys
+
+
+FAMILIES = {
+    "katsura": katsura,
+    "cyclic": cyclic,
+    "eco": eco,
+    "noon": noon,
+    "reimer": reimer,
+}
