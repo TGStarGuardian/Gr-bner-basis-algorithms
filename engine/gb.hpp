@@ -29,7 +29,7 @@ namespace gb {
 // ------------------------------------------------------------------ counters
 struct Counters {
     uint64_t mul = 0, add = 0, inv = 0;
-    uint64_t mono = 0;                    // monomial work: comparisons, divisibility tests, lcms
+    uint64_t mono = 0;                    // monomial work: comparisons, equality tests, hashes, divisibility tests, lcms
     uint64_t pairs_created = 0, pairs_processed = 0, zero_reductions = 0;
     uint64_t rounds = 0, max_rows = 0, max_cols = 0, max_nnz = 0, matrix_cells = 0;
     uint64_t basis_size = 0, max_degree = 0;
@@ -86,9 +86,11 @@ inline std::vector<std::string> VARS;
 struct Mon {
     uint8_t e[MAXV] = {0};
     uint16_t deg = 0;
-    bool operator==(const Mon& o) const { return deg == o.deg && std::memcmp(e, o.e, NV) == 0; }
+    bool operator==(const Mon& o) const;
     bool operator!=(const Mon& o) const { return !(*this == o); }
 };
+
+inline bool Mon::operator==(const Mon& o) const { C.mono++; return deg == o.deg && std::memcmp(e, o.e, NV) == 0; }
 
 // grevlex: higher degree first; ties broken by the last variable (smaller exponent is larger).
 inline int cmp(const Mon& a, const Mon& b) {
@@ -138,6 +140,7 @@ inline Mon var_mon(int i) { Mon m; m.e[i] = 1; m.deg = 1; return m; }
 
 struct MonHash {
     size_t operator()(const Mon& m) const {
+        C.mono++;
         uint64_t h = 1469598103934665603ull;
         for (int i = 0; i < NV; ++i) { h ^= m.e[i]; h *= 1099511628211ull; }
         return size_t(h);

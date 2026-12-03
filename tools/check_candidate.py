@@ -56,9 +56,12 @@ def main():
                 print(f"FAIL {key}: {status}: {why}"); return
             if st["out_sha256"] != inst["ref_sha256"]:
                 print(f"FAIL {key}: wrong Gröbner basis ({st['out_size']} elements, reference {inst['ref_size']})"); return
-            r = st["field_ops"] / b["field_ops"]
+            if cfg.get("metric") == "work":
+                r = (st["field_ops"] + st.get("mono_ops", 0)) / (b["field_ops"] + b.get("mono_ops", 0))
+            else:
+                r = st["field_ops"] / b["field_ops"]
             ratio_of[key] = r
-            print(f"  {key:<26} ops x{r:.3f}  {st['seconds']:.3f}s (baseline {b['seconds']:.3f}s)")
+            print(f"  {key:<26} {'work' if cfg.get('metric') == 'work' else 'ops'} x{r:.3f}  {st['seconds']:.3f}s (baseline {b['seconds']:.3f}s)")
     groups = cfg.get("groups") or {"all": list(ratio_of)}
     gm = {g: ev.gmean([ratio_of[k] for k in ks if k in ratio_of]) for g, ks in groups.items()}
     gm = {g: v for g, v in gm.items() if v == v}
