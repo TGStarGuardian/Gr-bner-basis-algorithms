@@ -220,3 +220,91 @@ def planted_mq(nv: int, neq: int, p: int, seed: int):
         terms.append(str((-val) % p))
         polys.append(_sum(terms))
     return xs, polys
+
+
+def _solve_mod(A: list[list[int]], b: list[int], p: int) -> list[int] | None:
+    """Solve the square system A x = b mod p (Gauss–Jordan); None if singular."""
+    n = len(A)
+    M = [row[:] + [bi] for row, bi in zip(A, b)]
+    for c in range(n):
+        piv = next((r for r in range(c, n) if M[r][c] % p), None)
+        if piv is None:
+            return None
+        M[c], M[piv] = M[piv], M[c]
+        inv = pow(M[c][c], -1, p)
+        M[c] = [v * inv % p for v in M[c]]
+        for r in range(n):
+            if r != c and M[r][c]:
+                f = M[r][c]
+                M[r] = [(vr - f * vc) % p for vr, vc in zip(M[r], M[c])]
+    return [M[r][n] for r in range(n)]
+
+
+def _quad_through(conditions: list[dict], mons: list[tuple], free: list[tuple], rng, p: int) -> dict:
+    """A random quadratic polynomial (coefficients on `mons`) satisfying the linear `conditions`
+    (each a dict monomial -> weight, meaning sum weight*coef = 0); the coefficients of `free`
+    monomials are solved for, all others are random."""
+    while True:
+        coef = {e: rng.randrange(1, p) for e in mons if e not in free}
+        A = [[cond.get(e, 0) % p for e in free] for cond in conditions]
+        b = [(-sum(cond.get(e, 0) * c for e, c in coef.items())) % p for cond in conditions]
+        sol = _solve_mod(A, b, p)
+        if sol is not None and all(sol):
+            coef.update(zip(free, sol))
+            return coef
+
+
+def _eval_mon(e: tuple, pt: list[int], p: int) -> int:
+    v = 1
+    for x, k in zip(pt, e):
+        v = v * pow(x, k, p) % p
+    return v
+
+
+def points_mq(nv: int, neq: int, npts: int, p: int, seed: int):
+    """neq random dense quadratics in nv variables through npts random points (npts <= nv + 1).
+    For neq > nv the ideal is generically the radical ideal of those points: an overdetermined
+    zero-dimensional system whose reduced basis is not linear when npts > 1."""
+    rng = random.Random(seed)
+    xs = [f"x{i}" for i in range(1, nv + 1)]
+    pts = [[rng.randrange(p) for _ in range(nv)] for _ in range(npts)]
+    mons = [tuple(e) for e in _monomials(nv, 2)]
+    free = [e for e in mons if sum(e) <= 1][:npts]                 # constant and linear terms
+    polys = []
+    for _ in range(neq):
+        conds = [{e: _eval_mon(e, pt, p) for e in mons} for pt in pts]
+        coef = _quad_through(conds, mons, free, rng, p)
+        polys.append(_sum([_term(c, dict(zip(xs, e))) for e, c in coef.items()]))
+    return xs, polys
+
+
+def line_mq(nv: int, neq: int, p: int, seed: int):
+    """neq random dense quadratics in nv variables that all vanish on a random line
+    {a + t b}: an overdetermined positive-dimensional system."""
+    rng = random.Random(seed)
+    xs = [f"x{i}" for i in range(1, nv + 1)]
+    a = [rng.randrange(p) for _ in range(nv)]
+    b = [rng.randrange(1, p) for _ in range(nv)]
+    mons = [tuple(e) for e in _monomials(nv, 2)]
+    # q(a + t b) = c0 + c1 t + c2 t^2 must vanish identically: three linear conditions
+    conds = [{}, {}, {}]
+    for e in mons:
+        # expand prod_i (a_i + t b_i)^{e_i} for total degree <= 2
+        poly = {0: 1}
+        for i, k in enumerate(e):
+            for _ in range(k):
+                nxt = {}
+                for d, v in poly.items():
+                    nxt[d] = (nxt.get(d, 0) + v * a[i]) % p
+                    nxt[d + 1] = (nxt.get(d + 1, 0) + v * b[i]) % p
+                poly = nxt
+        for d, v in poly.items():
+            conds[d][e] = v
+    # unknowns: constant, x1 and x1^2 (the t^2 condition involves quadratic monomials only)
+    x1 = tuple([1] + [0] * (nv - 1)); x1sq = tuple([2] + [0] * (nv - 1))
+    free = [tuple([0] * nv), x1, x1sq]
+    polys = []
+    for _ in range(neq):
+        coef = _quad_through(conds, mons, free, rng, p)
+        polys.append(_sum([_term(c, dict(zip(xs, e))) for e, c in coef.items()]))
+    return xs, polys
