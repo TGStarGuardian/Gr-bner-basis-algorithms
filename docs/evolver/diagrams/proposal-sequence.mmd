@@ -1,0 +1,37 @@
+sequenceDiagram
+  autonumber
+  participant W as Proposal worker
+  participant DB as Program database
+  participant S as Sampler
+  participant P as Prompt builder
+  participant R as Model router / LLMClient
+  participant A as Proposal applier
+  participant E as Evaluation scheduler
+  participant X as Stage runner
+
+  W->>W: wait until pending Children < limit
+  W->>DB: next Island (round-robin)
+  W->>S: sample(Island)
+  S->>DB: read Elites, Niches, failures
+  S-->>W: Parent, Inspirations
+  W->>P: render(Parent, Inspirations)
+  P-->>W: prompt, template version
+  W->>R: complete(prompt)
+  R-->>W: response, tokens, cost
+  W->>A: apply(Parent, response)
+  alt applied and not a duplicate
+    A-->>W: Child source
+    W->>DB: insert Child (queued)
+    W->>E: submit(Child)
+    loop each Stage in order
+      E->>E: acquire Stage Resources
+      E->>X: run(Child, Stage)
+      X-->>E: StageResult
+      E->>DB: record StageResult
+      E->>E: release Resources
+    end
+    E->>DB: finish(Child) → place in Niche, maybe Elite
+  else parse/apply failed or duplicate
+    A-->>W: failure reason
+    W->>DB: insert Child (invalid / duplicate)
+  end

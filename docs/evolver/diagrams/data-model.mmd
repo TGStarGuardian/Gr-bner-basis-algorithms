@@ -1,0 +1,86 @@
+erDiagram
+  RUN ||--o{ PROGRAM : contains
+  PROGRAM ||--o{ STAGE_RESULT : has
+  STAGE_RESULT ||--o{ SCORE : reports
+  PROGRAM ||--o{ ISLAND_MEMBER : "is member via"
+  PROGRAM ||--o| LLM_CALL : "produced by"
+  PROGRAM }o--o| PROGRAM : "parent of"
+  PROGRAM ||--o{ INSPIRATION_LINK : "inspired by"
+  PROGRAM ||--o{ MIGRATION : "migrated in"
+
+  RUN {
+    text id PK
+    text problem_name
+    text config_toml
+    int random_seed
+    text evolver_version
+    text status
+    text started_at
+  }
+  PROGRAM {
+    text id PK
+    text parent_id FK
+    int island_id
+    text status
+    text source
+    text blocks_hash
+    text proposal_text
+    text proposal_format
+    text rationale
+    text failure_reason
+    real fitness
+    real fitness_stderr
+    real speedup
+    text features_json
+    text model_id
+    text template_version
+    int iteration
+    text created_at
+  }
+  STAGE_RESULT {
+    int id PK
+    text program_id FK
+    text stage
+    int attempt
+    int passed
+    text feedback
+    real duration_s
+    int exit_code
+    text started_at
+  }
+  SCORE {
+    int stage_result_id FK
+    text name
+    real value
+    real stderr
+    int n
+  }
+  ISLAND_MEMBER {
+    int island_id
+    text program_id FK
+    text joined_via
+    text joined_at
+  }
+  LLM_CALL {
+    int id PK
+    text program_id FK
+    text model_id
+    int input_tokens
+    int output_tokens
+    int cached_tokens
+    real cost_usd
+    real latency_s
+    text error
+  }
+  INSPIRATION_LINK {
+    text child_id FK
+    text inspiration_id FK
+    int position
+  }
+  MIGRATION {
+    int id PK
+    text program_id FK
+    int from_island
+    int to_island
+    text at
+  }

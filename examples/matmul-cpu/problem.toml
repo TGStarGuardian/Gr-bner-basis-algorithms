@@ -1,0 +1,98 @@
+[problem]
+name = "matmul-cpu"
+description = """
+Multiply two n×n float32 matrices (row-major). Results must match the
+reference within 1e-4 relative error. Optimize for speed on this machine
+(x86-64, AVX2, 16 cores) for n in {256, 1024}.
+"""
+source = "src/matmul.c"
+background = ["background/cpu-optimization-notes.md"]   # optional
+seed = 1234                                               # random seed for Evolver's own choices
+
+[fitness]
+score = "latency_ms"          # a Score name...
+direction = "minimize"        # ...and a direction
+# function = "fitness.py:fitness"   # alternative: custom function (§6.4)
+margin = 0.02                 # a Child must beat an Elite by ≥ 2 % (§6.5)
+z = 2.0                       # ...and by ≥ 2 standard errors when Scores carry uncertainty
+
+[[features]]                  # 1 to 3 Features, required (§6.2)
+name = "complexity"
+source = "builtin:complexity"
+[[features]]
+name = "small_n_latency"
+source = "score:latency_small_ms"
+
+[resources]                   # named capacities (§9.3)
+bench_cpu = 1
+
+[[stages]]
+name = "build"
+command = "bash stages/build.sh"
+timeout_s = 120
+
+[[stages]]
+name = "correctness"
+command = "bash stages/correctness.sh"
+timeout_s = 60
+
+[[stages]]
+name = "benchmark"
+command = "bash stages/benchmark.sh"
+timeout_s = 300
+resources = { bench_cpu = 1 }
+pass_if = ["latency_ms < 5000"]
+reevaluate = true             # eligible for re-evaluation (§9.6)
+
+[islands]
+count = 4
+migration_interval = 50       # evaluations per Island between Migrations
+migrants = 2
+reset_interval = 0            # 0 = Island resets disabled (§6.7)
+
+[sampling]
+exploit = 0.7
+explore = 0.2
+global_top = 0.1
+global_top_k = 5
+temperature = 1.0
+inspirations_top = 2
+inspirations_distant = 2
+include_failed_sibling = true
+
+[proposals]
+full_rewrite_rate = 0.1
+full_rewrite_below_lines = 30
+
+[[models]]
+id = "claude-haiku-5-5"
+weight = 0.8
+input_usd_per_mtok = 0.10     # current Anthropic list prices (2026-11); update when they change
+output_usd_per_mtok = 0.50
+[[models]]
+id = "claude-opus-5-5"
+weight = 0.2
+input_usd_per_mtok = 4.0
+output_usd_per_mtok = 20.0
+cache_read_usd_per_mtok = 0.20
+
+[llm]
+max_concurrent_calls = 4
+max_output_tokens = 8000
+temperature = 1.0             # not sent to current Claude models (they reject sampling params)
+
+[budget]                      # the Run stops at whichever limit is hit first
+max_evaluations = 500
+max_cost_usd = 20.0
+max_wall_clock_h = 0          # 0 = unlimited
+target_fitness = 0            # 0 = unset
+plateau_evaluations = 0       # stop after N evaluations without a new best; 0 = unset
+
+[reevaluation]
+enabled = true
+top_k = 3
+runs = 1
+
+[isolation]
+backend = "subprocess"        # or "docker"
+# image = "evolver-matmul:latest"

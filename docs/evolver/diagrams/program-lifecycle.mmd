@@ -1,0 +1,16 @@
+stateDiagram-v2
+  [*] --> proposed: LLM response received
+  proposed --> invalid: Proposal could not be parsed or applied
+  proposed --> duplicate: same Evolve blocks as an existing Program
+  proposed --> queued: Child source built
+  queued --> evaluating: first Stage starts
+  evaluating --> evaluating: Stage passed, next Stage starts
+  evaluating --> failed: a Stage failed or timed out
+  evaluating --> evaluated: last Stage passed
+  queued --> cancelled: Run stopped before evaluation
+  evaluating --> queued: Run resumed after interruption
+  evaluated --> evaluated: re-evaluation merged
+  invalid --> [*]
+  duplicate --> [*]
+  failed --> [*]
+  cancelled --> [*]

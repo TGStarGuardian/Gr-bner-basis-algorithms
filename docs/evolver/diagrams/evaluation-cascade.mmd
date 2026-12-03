@@ -1,0 +1,13 @@
+flowchart TD
+  q[Child queued] --> s1{Stage 1}
+  s1 -- fail --> f[Failed at Stage 1<br/>Scores + Feedback kept]
+  s1 -- pass --> s2{Stage 2}
+  s2 -- fail --> f2[Failed at Stage 2]
+  s2 -- pass --> sn{Stage N}
+  sn -- fail --> fn[Failed at Stage N]
+  sn -- pass --> ev[Evaluated:<br/>Fitness computed]
+  ev --> place[Placed in Niche on its Island]
+  place --> top{Entered Island top-k?}
+  top -- yes, re-evaluation on --> re[Re-run reevaluate Stages,<br/>merge Scores, re-place]
+  top -- no --> done[Done]
+  re --> done

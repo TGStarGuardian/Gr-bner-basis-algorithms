@@ -1,0 +1,126 @@
+classDiagram
+  direction LR
+  class Controller {
+    +run()
+    +resume()
+    -proposal_worker()
+    -maybe_migrate(island)
+  }
+  class RunConfig
+  class ProblemSpec {
+    +source_path
+    +blocks: list~EvolveBlock~
+    +stages: list~StageSpec~
+    +features: list~FeatureSpec~
+  }
+  class Program {
+    +id
+    +parent_id
+    +island_id
+    +status
+    +source
+    +fitness
+    +speedup
+    +features
+  }
+  class StageResult {
+    +stage
+    +attempt
+    +passed
+    +scores: dict~str, Score~
+    +feedback
+  }
+  class Score {
+    +value
+    +stderr
+    +n
+  }
+  class ProgramDatabase {
+    +insert(program)
+    +finish(program, results)
+    +sample_context(island)
+    +migrate(src, dst, k)
+    +best()
+  }
+  class Island {
+    +id
+    +members
+    +grid: NicheGrid
+  }
+  class NicheGrid {
+    +place(program) bool
+    +elites()
+  }
+  class FeatureSpace {
+    +intervals
+    +niche_of(program)
+    +recompute(values)
+  }
+  class Sampler {
+    +sample(island) Parent, Inspirations
+  }
+  class PromptBuilder {
+    +render(parent, inspirations, format)
+  }
+  class ModelRouter {
+    +pick() model_id
+  }
+  class LLMClient {
+    <<interface>>
+    +complete(request) LLMResponse
+  }
+  class AnthropicClient
+  class FakeLLMClient
+  class ProposalApplier {
+    +apply(parent, response) Child or Failure
+  }
+  class EvaluationScheduler {
+    +submit(program)
+    +reevaluate(program)
+  }
+  class ResourcePool {
+    +acquire(needs)
+    +release(needs)
+  }
+  class StageRunner {
+    <<interface>>
+    +run(program, stage) StageResult
+  }
+  class SubprocessRunner
+  class DockerRunner
+  class LLMJudgeRunner
+  class BudgetTracker {
+    +record_call(cost)
+    +record_evaluation()
+    +exhausted() bool
+  }
+  class RunStore {
+    +write(...)
+    +load()
+  }
+
+  Controller --> RunConfig
+  Controller --> ProgramDatabase
+  Controller --> Sampler
+  Controller --> PromptBuilder
+  Controller --> ModelRouter
+  Controller --> ProposalApplier
+  Controller --> EvaluationScheduler
+  Controller --> BudgetTracker
+  RunConfig --> ProblemSpec
+  ProgramDatabase --> Island
+  ProgramDatabase --> FeatureSpace
+  ProgramDatabase --> RunStore
+  Island --> NicheGrid
+  Sampler --> ProgramDatabase
+  ModelRouter --> LLMClient
+  LLMClient <|.. AnthropicClient
+  LLMClient <|.. FakeLLMClient
+  EvaluationScheduler --> ResourcePool
+  EvaluationScheduler --> StageRunner
+  StageRunner <|.. SubprocessRunner
+  StageRunner <|.. DockerRunner
+  StageRunner <|.. LLMJudgeRunner
+  LLMJudgeRunner --> LLMClient
+  Program "1" --> "*" StageResult
+  StageResult "1" --> "*" Score

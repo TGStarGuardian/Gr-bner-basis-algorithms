@@ -1,0 +1,32 @@
+flowchart LR
+  subgraph CLI
+    cmd[CLI commands]
+    dash[Dashboard]
+  end
+  subgraph Core
+    ctrl[Controller]
+    db[(Program database)]
+    samp[Sampler]
+    pb[Prompt builder]
+    router[Model router]
+    llm[LLMClient]
+    apply[Proposal applier]
+    sched[Evaluation scheduler]
+    runner[Stage runners]
+    budget[Budget tracker]
+  end
+  subgraph Run directory
+    sqlite[(run.sqlite)]
+    files[programs/, best/, events.jsonl]
+  end
+  cmd --> ctrl
+  ctrl --> samp --> db
+  ctrl --> pb --> router --> llm
+  ctrl --> apply
+  ctrl --> sched --> runner
+  runner --> sched
+  sched --> db
+  ctrl --> budget
+  db --> sqlite
+  ctrl --> files
+  dash -. reads .-> sqlite

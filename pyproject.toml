@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evolver"
+version = "0.1.0"
+description = "Evolve code for speed with an LLM and a user-supplied Evaluator (AlphaEvolve-style)."
+requires-python = ">=3.11"
+dependencies = ["jinja2>=3.0", "rich>=12"]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.40"]
+test = ["pytest>=7"]
+
+[project.scripts]
+evolver = "evolver.cli:main"
+
+[tool.setuptools]
+packages = ["evolver"]
+
+[tool.setuptools.package-data]
+evolver = ["templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
