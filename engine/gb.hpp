@@ -29,7 +29,7 @@ namespace gb {
 // ------------------------------------------------------------------ counters
 struct Counters {
     uint64_t mul = 0, add = 0, inv = 0;
-    uint64_t mono = 0;                    // monomial work: comparisons, equality tests, hashes, divisibility tests, lcms
+    uint64_t mono = 0;                    // monomial work: every operation on Mon (compare, equal, hash, divides, lcm, product, quotient, coprime, var_mon)
     uint64_t pairs_created = 0, pairs_processed = 0, zero_reductions = 0;
     uint64_t rounds = 0, max_rows = 0, max_cols = 0, max_nnz = 0, matrix_cells = 0;
     uint64_t basis_size = 0, max_degree = 0;
@@ -104,6 +104,7 @@ inline bool operator<(const Mon& a, const Mon& b) { return cmp(a, b) < 0; }
 inline bool operator>(const Mon& a, const Mon& b) { return cmp(a, b) > 0; }
 
 inline Mon operator*(const Mon& a, const Mon& b) {
+    C.mono++;
     Mon r;
     for (int i = 0; i < NV; ++i) {
         unsigned s = unsigned(a.e[i]) + b.e[i];
@@ -120,6 +121,7 @@ inline bool divides(const Mon& a, const Mon& b) {   // a | b
     return true;
 }
 inline Mon quo(const Mon& b, const Mon& a) {         // b / a, assumes a | b
+    C.mono++;
     Mon r;
     for (int i = 0; i < NV; ++i) r.e[i] = uint8_t(b.e[i] - a.e[i]);
     r.deg = uint16_t(b.deg - a.deg);
@@ -133,10 +135,11 @@ inline Mon lcm(const Mon& a, const Mon& b) {
     return r;
 }
 inline bool coprime(const Mon& a, const Mon& b) {
+    C.mono++;
     for (int i = 0; i < NV; ++i) if (a.e[i] && b.e[i]) return false;
     return true;
 }
-inline Mon var_mon(int i) { Mon m; m.e[i] = 1; m.deg = 1; return m; }
+inline Mon var_mon(int i) { C.mono++; Mon m; m.e[i] = 1; m.deg = 1; return m; }
 
 struct MonHash {
     size_t operator()(const Mon& m) const {

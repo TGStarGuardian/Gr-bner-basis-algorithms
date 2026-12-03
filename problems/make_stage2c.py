@@ -30,8 +30,9 @@ profiling Cyclic-7 shows 54% of the time in the reducer-cost estimate (`la_cost`
 (quadratic chain-criterion loops). On Cyclic-7 it does 0.17x Buchberger's field operations but 2.65x
 its monomial operations; Cyclic-8 does not finish in 30 minutes.
 
-Fitness is now TOTAL work: field operations + monomial operations (every cmp / <, divides, lcm on
-Mon is counted by the fixed core; std::map and sorting on monomials count too). Direct access to
+Fitness is now TOTAL work: field operations + monomial operations (EVERY operation on Mon is counted
+by the fixed core: cmp / < / ==, hashing, divides, lcm, products, quotients, coprime, var_mon;
+std::map, hash maps and sorting on monomials count too). Direct access to
 exponent arrays (`.e[...]`) is forbidden so that monomial work cannot bypass the counter; use
 divides, quo, lcm, cmp, coprime, var_mon and `deg`.
 
