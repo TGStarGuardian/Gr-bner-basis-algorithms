@@ -1,0 +1,72 @@
+[problem]
+name = "groebner-strategy-f4"
+description = """
+Improve the strategy of the F4 Gröbner basis algorithm over GF(p), grevlex, so that it needs fewer field operations on every input while staying correct.
+"""
+source = "src/f4.cpp"
+background = ["background/engine.md", "background/track.md"]
+extra_seeds = []
+seed = 2026
+
+[fitness]
+score = "ops_ratio"
+direction = "minimize"
+margin = 0.01
+z = 0.0
+
+[[features]]
+name = "complexity"
+source = "builtin:complexity"
+
+[[features]]
+name = "zero_ratio"
+source = "score:zero_ratio"
+
+[resources]
+cpu = 2
+
+[[stages]]
+name = "evaluate"
+command = "python3 \"$GB_ROOT/problems/common/evaluate.py\" --problem \"$GB_ROOT/problems/groebner-strategy-f4\""
+timeout_s = 1800
+resources = { cpu = 1 }
+
+[islands]
+count = 4
+migration_interval = 12
+migrants = 1
+reset_interval = 0
+
+[sampling]
+exploit = 0.6
+explore = 0.3
+global_top = 0.1
+global_top_k = 4
+inspirations_top = 2
+inspirations_distant = 1
+include_failed_sibling = true
+
+[proposals]
+full_rewrite_rate = 0.15
+full_rewrite_below_lines = 40
+
+[[models]]
+id = "subagent"
+weight = 1.0
+input_usd_per_mtok = 0.0
+output_usd_per_mtok = 0.0
+
+[llm]
+max_concurrent_calls = 4
+max_output_tokens = 32000
+
+[budget]
+max_evaluations = 70
+max_cost_usd = 0
+max_wall_clock_h = 0
+
+[reevaluation]
+enabled = false
+
+[isolation]
+backend = "subprocess"

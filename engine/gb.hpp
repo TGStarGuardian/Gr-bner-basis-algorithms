@@ -73,7 +73,10 @@ public:
 };
 
 // ------------------------------------------------------------------ monomials
-constexpr int MAXV = 32;
+#ifndef GB_MAXV
+#define GB_MAXV 32
+#endif
+constexpr int MAXV = GB_MAXV;           // build with -DGB_MAXV=128 for systems with more variables
 inline int NV = 0;                       // number of variables
 inline std::vector<std::string> VARS;
 

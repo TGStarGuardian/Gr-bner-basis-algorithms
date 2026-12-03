@@ -144,3 +144,20 @@ FAMILIES = {
     "noon": noon,
     "reimer": reimer,
 }
+
+
+def minrank(m: int, r: int, k: int, p: int, seed: int):
+    """MinRank: rank(M0 + y1 M1 + ... + yk Mk) <= r, as all (r+1)-minors of the m x m matrix
+    (random entries mod p). With k = (m-r)^2 the system is zero-dimensional for generic data."""
+    import sympy
+    rng = random.Random(seed)
+    ys = sympy.symbols(f"y1:{k + 1}")
+    M = sympy.Matrix(m, m, lambda i, j: rng.randrange(p) + sum(rng.randrange(p) * y for y in ys))
+    polys = []
+    for rows in itertools.combinations(range(m), r + 1):
+        for cols in itertools.combinations(range(m), r + 1):
+            det = sympy.Poly(M.extract(list(rows), list(cols)).det(method="berkowitz"), *ys, modulus=p)
+            terms = [_term(int(c) % p, dict(zip([str(y) for y in ys], e))) for e, c in det.terms()]
+            if terms:
+                polys.append(_sum(terms))
+    return [str(y) for y in ys], polys

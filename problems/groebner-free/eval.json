@@ -1,0 +1,29 @@
+{
+ "instances": [
+  "cp_d3_n4",
+  "cp_d3_n5",
+  "cp_d4_n4",
+  "cyclic5",
+  "dense2_sq_n5",
+  "dense2_sq_n6",
+  "dense2_und_n6",
+  "dense2_und_n7",
+  "dense3_sq_n4",
+  "eco7",
+  "eco8",
+  "katsura5",
+  "katsura6",
+  "minrank_m4_r2_k4",
+  "minrank_m5_r3_k4",
+  "noon4",
+  "noon5"
+ ],
+ "timeout_s": 60.0,
+ "seeds": [
+  "src/buchberger.cpp",
+  "src/lazard.cpp",
+  "src/gvw.cpp",
+  "src/janet.cpp",
+  "src/m4gb.cpp"
+ ]
+}
