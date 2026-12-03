@@ -10,3 +10,4 @@ build/
 # stage-2 Problems embed evolved programs (private until the paper is drafted); regenerate with problems/make_stage2.py
 /problems/groebner-sig-od/
 /problems/groebner-free-od/
+/problems/groebner-free-2b/
