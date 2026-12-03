@@ -47,10 +47,11 @@ def run_all(src: Path, names: list[str], split: str, timeout: float) -> dict:
 def main():
     man = json.loads((ROOT / "data/manifest.json").read_text())["splits"]
     train = sorted(man["train"])
-    times = {s: run_all(ROOT / "engine/algos" / s, train, "train", 60.0) for s in FREE_SEEDS}
-    free = [n for n in train if all(times[s][n] and times[s][n]["seconds"] <= FREE_LIMIT_S for s in FREE_SEEDS)]
-    (ROOT / "problems/common/free_instances.json").write_text(json.dumps(free, indent=1))
-    print("track C instances:", free)
+    if "--keep-subset" not in sys.argv:
+        times = {s: run_all(ROOT / "engine/algos" / s, train, "train", 60.0) for s in FREE_SEEDS}
+        free = [n for n in train if all(times[s][n] and times[s][n]["seconds"] <= FREE_LIMIT_S for s in FREE_SEEDS)]
+        (ROOT / "problems/common/free_instances.json").write_text(json.dumps(free, indent=1))
+        print("track C instances:", free)
 
     import make_problems
     make_problems.main()
@@ -62,7 +63,7 @@ def main():
         b = run_all(d / "src" / seed, cfg["instances"], "train", 600.0)
         assert all(b.values()), f"{prob}: seed failed on {[k for k, v in b.items() if not v]}"
         (d / "baseline_train.json").write_text(json.dumps(b, indent=1))
-        v = run_all(d / "src" / seed, sorted(man["validation"]), "validation", 900.0)
+        v = run_all(d / "src" / seed, sorted(man["validation"]), "validation", 300.0)
         (d / "baseline_validation.json").write_text(json.dumps(v, indent=1))
 
 

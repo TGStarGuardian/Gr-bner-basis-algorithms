@@ -1,119 +1,119 @@
 {
  "cp_d3_n4": {
-  "field_ops": 33641,
-  "seconds": 0.000575,
+  "field_ops": 30470,
+  "seconds": 0.000789,
   "pairs_processed": 30,
   "zero_reductions": 20,
   "matrix_cells": 0
  },
  "cp_d3_n5": {
-  "field_ops": 345215,
-  "seconds": 0.004399,
+  "field_ops": 326449,
+  "seconds": 0.006014,
   "pairs_processed": 83,
   "zero_reductions": 61,
   "matrix_cells": 0
  },
  "cp_d4_n4": {
-  "field_ops": 875118,
-  "seconds": 0.008945,
+  "field_ops": 849008,
+  "seconds": 0.013388,
   "pairs_processed": 84,
   "zero_reductions": 54,
   "matrix_cells": 0
  },
  "cyclic5": {
-  "field_ops": 47227,
-  "seconds": 0.001031,
+  "field_ops": 36729,
+  "seconds": 0.001267,
   "pairs_processed": 116,
   "zero_reductions": 81,
   "matrix_cells": 0
  },
  "dense2_sq_n5": {
-  "field_ops": 158672,
-  "seconds": 0.002205,
+  "field_ops": 147778,
+  "seconds": 0.005801,
   "pairs_processed": 63,
   "zero_reductions": 47,
   "matrix_cells": 0
  },
  "dense2_sq_n6": {
-  "field_ops": 1339100,
-  "seconds": 0.017686,
+  "field_ops": 1285391,
+  "seconds": 0.024317,
   "pairs_processed": 156,
   "zero_reductions": 123,
   "matrix_cells": 0
  },
  "dense2_und_n6": {
-  "field_ops": 622685,
-  "seconds": 0.01039,
+  "field_ops": 598336,
+  "seconds": 0.019185,
   "pairs_processed": 63,
   "zero_reductions": 47,
   "matrix_cells": 0
  },
  "dense2_und_n7": {
-  "field_ops": 5656043,
-  "seconds": 0.096791,
+  "field_ops": 5529326,
+  "seconds": 0.147892,
   "pairs_processed": 156,
   "zero_reductions": 123,
   "matrix_cells": 0
  },
  "dense3_sq_n4": {
-  "field_ops": 504932,
-  "seconds": 0.005484,
+  "field_ops": 486776,
+  "seconds": 0.007718,
   "pairs_processed": 72,
   "zero_reductions": 47,
   "matrix_cells": 0
  },
  "eco7": {
-  "field_ops": 224372,
-  "seconds": 0.006179,
+  "field_ops": 175535,
+  "seconds": 0.007078,
   "pairs_processed": 146,
   "zero_reductions": 100,
   "matrix_cells": 0
  },
  "eco8": {
-  "field_ops": 1892567,
-  "seconds": 0.064871,
+  "field_ops": 1596953,
+  "seconds": 0.064615,
   "pairs_processed": 370,
   "zero_reductions": 276,
   "matrix_cells": 0
  },
  "katsura5": {
-  "field_ops": 138598,
-  "seconds": 0.002638,
+  "field_ops": 122479,
+  "seconds": 0.003223,
   "pairs_processed": 68,
   "zero_reductions": 50,
   "matrix_cells": 0
  },
  "katsura6": {
-  "field_ops": 1181638,
-  "seconds": 0.027062,
+  "field_ops": 1086569,
+  "seconds": 0.030653,
   "pairs_processed": 166,
   "zero_reductions": 130,
   "matrix_cells": 0
  },
  "minrank_m4_r2_k4": {
-  "field_ops": 88025,
-  "seconds": 0.001416,
+  "field_ops": 82013,
+  "seconds": 0.001572,
   "pairs_processed": 45,
   "zero_reductions": 41,
   "matrix_cells": 0
  },
  "minrank_m5_r3_k4": {
-  "field_ops": 560186,
-  "seconds": 0.005937,
+  "field_ops": 540787,
+  "seconds": 0.007015,
   "pairs_processed": 84,
   "zero_reductions": 74,
   "matrix_cells": 0
  },
  "noon4": {
-  "field_ops": 13460,
-  "seconds": 0.000806,
+  "field_ops": 7848,
+  "seconds": 0.000667,
   "pairs_processed": 71,
   "zero_reductions": 47,
   "matrix_cells": 0
  },
  "noon5": {
-  "field_ops": 140265,
-  "seconds": 0.008289,
+  "field_ops": 92233,
+  "seconds": 0.007966,
   "pairs_processed": 262,
   "zero_reductions": 195,
   "matrix_cells": 0

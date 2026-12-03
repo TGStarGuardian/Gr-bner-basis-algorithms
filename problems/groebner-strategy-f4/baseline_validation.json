@@ -1,70 +1,70 @@
 {
  "cp_d3_n6": {
-  "field_ops": 2731917,
-  "seconds": 0.010857,
+  "field_ops": 2695837,
+  "seconds": 0.019859,
   "pairs_processed": 188,
   "zero_reductions": 148,
   "matrix_cells": 371168
  },
  "cp_d4_n5": {
-  "field_ops": 25888381,
-  "seconds": 0.089536,
+  "field_ops": 25747668,
+  "seconds": 0.152841,
   "pairs_processed": 313,
   "zero_reductions": 229,
   "matrix_cells": 1801527
  },
  "cyclic7": {
-  "field_ops": 163042662,
-  "seconds": 0.41363,
+  "field_ops": 158634326,
+  "seconds": 0.940848,
   "pairs_processed": 2604,
   "zero_reductions": 2025,
   "matrix_cells": 9317183
  },
  "dense2_sq_n7": {
-  "field_ops": 9880452,
-  "seconds": 0.033104,
+  "field_ops": 9785073,
+  "seconds": 0.060252,
   "pairs_processed": 332,
   "zero_reductions": 272,
   "matrix_cells": 923148
  },
  "dense2_und_n8": {
-  "field_ops": 45236067,
-  "seconds": 0.148989,
+  "field_ops": 44979693,
+  "seconds": 0.282367,
   "pairs_processed": 332,
   "zero_reductions": 272,
   "matrix_cells": 10399739
  },
  "dense3_sq_n5": {
-  "field_ops": 14248706,
-  "seconds": 0.056513,
+  "field_ops": 14153024,
+  "seconds": 0.085359,
   "pairs_processed": 264,
   "zero_reductions": 193,
   "matrix_cells": 1069371
  },
  "eco10": {
-  "field_ops": 193798512,
-  "seconds": 0.770982,
+  "field_ops": 184177520,
+  "seconds": 1.381132,
   "pairs_processed": 1853,
   "zero_reductions": 1543,
   "matrix_cells": 118119319
  },
  "katsura8": {
-  "field_ops": 106748713,
-  "seconds": 0.299451,
+  "field_ops": 105166626,
+  "seconds": 0.631152,
   "pairs_processed": 877,
   "zero_reductions": 743,
   "matrix_cells": 12956926
  },
  "minrank_m5_r2_k9": {
-  "field_ops": 175556305,
-  "seconds": 0.431513,
+  "field_ops": 174813828,
+  "seconds": 0.932146,
   "pairs_processed": 1150,
   "zero_reductions": 1065,
   "matrix_cells": 2963464
  },
  "noon7": {
-  "field_ops": 16426583,
-  "seconds": 0.577184,
+  "field_ops": 13115262,
+  "seconds": 0.533158,
   "pairs_processed": 2885,
   "zero_reductions": 2397,
   "matrix_cells": 1191218571

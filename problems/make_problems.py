@@ -133,7 +133,7 @@ max_output_tokens = 32000
 
 [budget]
 max_evaluations = {max_evals}
-max_cost_usd = 0
+max_cost_usd = 1.0             # proposals come from subagents and cost $0 here; 0 would stop at once
 max_wall_clock_h = 0
 
 [reevaluation]
