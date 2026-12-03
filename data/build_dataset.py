@@ -24,8 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "data"))
-from families import (critical_points, cyclic, eco, katsura, minrank, noon, random_dense,  # noqa: E402
-                      reimer, to_ms)
+from families import (critical_points, cyclic, eco, katsura, minrank, noon, planted_mq,  # noqa: E402
+                      random_dense, reimer, to_ms)
 
 P31, P16, P30 = 2147483647, 65521, 1073741827
 
@@ -46,6 +46,13 @@ def spec(p: int) -> dict[str, tuple]:
         "minrank_m5_r3_k4": (minrank, (5, 3, 4, p, 601)),
         "minrank_m5_r2_k9": (minrank, (5, 2, 9, p, 602)),
         "minrank_m6_r4_k4": (minrank, (6, 4, 4, p, 603)),
+        # stage 2: overdetermined families (MinRank via the modular generator, planted MQ)
+        **{f"mq_n{n}_m{m}": (planted_mq, (n, m, p, 700 + 10 * n + m))
+           for n in range(5, 11) for m in sorted({(6 * n + 4) // 5, (3 * n + 1) // 2, 2 * n})},
+        "minrank_m5_r3_k5": (minrank, (5, 3, 5, p, 622)),
+        "minrank_m6_r4_k4b": (minrank, (6, 4, 4, p, 614)),
+        "minrank_m7_r5_k4": (minrank, (7, 5, 4, p, 616)),
+        "minrank_m6_r3_k9": (minrank, (6, 3, 9, p, 615)),
     }
 
 SPLITS = {
@@ -58,6 +65,13 @@ SPLITS = {
     "test_size": ["katsura9", "cyclic8", "eco11", "noon8", "cp_d3_n7", "cp_d4_n6", "dense2_sq_n8",
                   "dense2_und_n9", "dense3_sq_n6", "minrank_m6_r4_k4"],
     "test_family": ["reimer5", "reimer6", "henrion5", "henrion6", "henrion7"],
+    # stage 2 (overdetermined focus). One instance per shape: random coefficients of the same shape
+    # give identical operation counts, so further seeds add nothing.
+    "train_od": ["mq_n5_m6", "mq_n5_m8", "mq_n6_m8", "mq_n6_m9", "mq_n6_m12", "mq_n7_m9", "mq_n7_m11",
+                 "mq_n7_m14", "minrank_m5_r3_k5", "minrank_m6_r4_k4b"],
+    "validation_od": ["mq_n8_m10", "mq_n8_m12", "mq_n8_m16", "minrank_m7_r5_k4"],
+    "test_od": ["mq_n9_m11", "mq_n9_m14", "mq_n9_m18", "mq_n10_m12", "mq_n10_m15", "mq_n10_m20",
+                "minrank_m6_r3_k9"],
 }
 # Henrion systems: msolve-examples (gitlab.lip6.fr/eder/msolve-examples, zero-dimensional/henrionN.ms),
 # converted from rational to GF(p) coefficients; stored as files in data/external/.
@@ -89,6 +103,8 @@ def main() -> None:
     manifest = {"primes": {"default": P31, "test_prime": [P16, P30]}, "splits": {}}
     jobs = [(s, n, P31) for s, names in SPLITS.items() for n in names]
     jobs += [("test_prime", n, p) for p in (P16, P30) for n in SPLITS["train"] + SPLITS["test_size"]]
+    jobs += [("test_prime", n, P16) for n in SPLITS["test_od"]]
+    old = json.loads((ROOT / "data/manifest.json").read_text()) if (ROOT / "data/manifest.json").exists() else {"splits": {}}
     for split, name, p in jobs:
         d = ROOT / "data/instances" / split
         d.mkdir(parents=True, exist_ok=True)
@@ -100,7 +116,11 @@ def main() -> None:
         elif not ms.exists():
             gen, args = spec(p)[name]
             ms.write_text(to_ms(*gen(*args), p))
-        entry = {"file": str(ms.relative_to(ROOT)), "sha256": sha(ms), "prime": p, **reference(ms, exe)}
+        prev = old["splits"].get(split, {}).get(fname)
+        if prev and prev["sha256"] == sha(ms):
+            entry = prev                                  # unchanged instance: keep its reference
+        else:
+            entry = {"file": str(ms.relative_to(ROOT)), "sha256": sha(ms), "prime": p, **reference(ms, exe)}
         manifest["splits"].setdefault(split, {})[fname] = entry
         print(split, fname, entry["ref_size"], flush=True)
     (ROOT / "data/manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))

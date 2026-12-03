@@ -2,8 +2,9 @@
 //
 // This file is FIXED: evolved code may call it but never changes it. All field arithmetic goes
 // through `Fp`, whose operators increment global counters; the counters are the deterministic
-// "work" scores. Trivial operations (adding 0, multiplying by 0 or 1, inverting 1) are free, as
-// in any real implementation, so only essential arithmetic is counted. Evolved code must not do coefficient arithmetic any other way (a lint stage
+// "work" scores. Trivial operations (adding 0, multiplying by 0 or 1, inverting 1) and exact
+// cancellations (x - x, x + (-x): the known-zero leading term of a reduction step) are free, as in
+// any real implementation, so only essential arithmetic is counted. Evolved code must not do coefficient arithmetic any other way (a lint stage
 // rejects `%`, `raw_` and integer access to coefficients inside Evolve blocks).
 #pragma once
 #include <algorithm>
@@ -60,8 +61,8 @@ public:
     bool is_one() const { return v_ == 1; }
     bool operator==(const Fp& o) const { return v_ == o.v_; }
     bool operator!=(const Fp& o) const { return v_ != o.v_; }
-    friend Fp operator+(Fp a, Fp b) { if (a.v_ && b.v_) C.add++; uint32_t s = a.v_ + b.v_; if (s >= P) s -= P; return Fp(s, Raw{}); }
-    friend Fp operator-(Fp a, Fp b) { if (a.v_ && b.v_) C.add++; return Fp(a.v_ >= b.v_ ? a.v_ - b.v_ : a.v_ + P - b.v_, Raw{}); }
+    friend Fp operator+(Fp a, Fp b) { if (a.v_ && b.v_ && a.v_ + b.v_ != P) C.add++; uint32_t s = a.v_ + b.v_; if (s >= P) s -= P; return Fp(s, Raw{}); }
+    friend Fp operator-(Fp a, Fp b) { if (a.v_ && b.v_ && a.v_ != b.v_) C.add++; return Fp(a.v_ >= b.v_ ? a.v_ - b.v_ : a.v_ + P - b.v_, Raw{}); }
     friend Fp operator-(Fp a) { return Fp(a.v_ ? P - a.v_ : 0, Raw{}); }
     friend Fp operator*(Fp a, Fp b) { if (a.v_ > 1 && b.v_ > 1) C.mul++; return Fp(uint32_t((uint64_t)a.v_ * b.v_ % P), Raw{}); }
     Fp inv() const {

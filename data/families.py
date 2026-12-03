@@ -146,18 +146,77 @@ FAMILIES = {
 }
 
 
+def _padd(a, b, p, c=1):
+    out = dict(a)
+    for e, v in b.items():
+        w = (out.get(e, 0) + c * v) % p
+        if w: out[e] = w
+        else: out.pop(e, None)
+    return out
+
+
+def _pmul(a, b, p):
+    out = {}
+    for e1, v1 in a.items():
+        for e2, v2 in b.items():
+            e = tuple(x + y for x, y in zip(e1, e2))
+            out[e] = (out.get(e, 0) + v1 * v2) % p
+    return {e: v for e, v in out.items() if v}
+
+
 def minrank(m: int, r: int, k: int, p: int, seed: int):
     """MinRank: rank(M0 + y1 M1 + ... + yk Mk) <= r, as all (r+1)-minors of the m x m matrix
-    (random entries mod p). With k = (m-r)^2 the system is zero-dimensional for generic data."""
-    import sympy
+    (random entries mod p). With k = (m-r)^2 the system is zero-dimensional for generic data.
+    Minors are expanded mod p by Laplace expansion over memoised column subsets."""
     rng = random.Random(seed)
-    ys = sympy.symbols(f"y1:{k + 1}")
-    M = sympy.Matrix(m, m, lambda i, j: rng.randrange(p) + sum(rng.randrange(p) * y for y in ys))
+    ys = [f"y{i}" for i in range(1, k + 1)]
+    zero = (0,) * k
+    M = [[None] * m for _ in range(m)]
+    for i in range(m):
+        for j in range(m):
+            ent = {zero: rng.randrange(p)}
+            for t in range(k):
+                e = [0] * k; e[t] = 1
+                ent[tuple(e)] = rng.randrange(p)
+            M[i][j] = {e: v for e, v in ent.items() if v}
     polys = []
     for rows in itertools.combinations(range(m), r + 1):
-        for cols in itertools.combinations(range(m), r + 1):
-            det = sympy.Poly(M.extract(list(rows), list(cols)).det(method="berkowitz"), *ys, modulus=p)
-            terms = [_term(int(c) % p, dict(zip([str(y) for y in ys], e))) for e, c in det.terms()]
+        # D[cols] = det of rows[:len(cols)] x cols
+        D = {(): {zero: 1}}
+        for depth, row in enumerate(rows):
+            ND = {}
+            for cols in itertools.combinations(range(m), depth + 1):
+                acc = {}
+                for pos, c in enumerate(cols):
+                    rest = cols[:pos] + cols[pos + 1:]
+                    term = _pmul(M[row][c], D[rest], p)
+                    acc = _padd(acc, term, p, -1 if (depth + pos) % 2 else 1)
+                ND[cols] = acc
+            D = ND
+        for cols, det in D.items():
+            terms = [_term(v, dict(zip(ys, e))) for e, v in det.items()]
             if terms:
                 polys.append(_sum(terms))
-    return [str(y) for y in ys], polys
+    return ys, polys
+
+
+def planted_mq(nv: int, neq: int, p: int, seed: int):
+    """neq random dense quadratic polynomials in nv variables with a common planted root (as in MQ
+    challenges); for neq > nv the system is overdetermined and generically has only that root."""
+    rng = random.Random(seed)
+    xs = [f"x{i}" for i in range(1, nv + 1)]
+    root = [rng.randrange(p) for _ in range(nv)]
+    mons = [e for e in _monomials(nv, 2) if sum(e) > 0]
+    polys = []
+    for _ in range(neq):
+        coef = {tuple(e): rng.randrange(1, p) for e in mons}
+        val = 0
+        for e, c in coef.items():
+            t = c
+            for v, k in enumerate(e):
+                t = t * pow(root[v], k, p) % p
+            val = (val + t) % p
+        terms = [_term(c, dict(zip(xs, e))) for e, c in coef.items()]
+        terms.append(str((-val) % p))
+        polys.append(_sum(terms))
+    return xs, polys

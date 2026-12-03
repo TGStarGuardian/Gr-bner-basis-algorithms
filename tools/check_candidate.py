@@ -32,8 +32,11 @@ def main():
     prob = Path(a.problem)
     cfg = json.loads((prob / "eval.json").read_text())
     base = json.loads((prob / "baseline_train.json").read_text())
-    man = json.loads((ROOT / "data/manifest.json").read_text())["splits"]["train"]
-    names = cfg["instances"] if a.all else [n for n in QUICK if n in cfg["instances"]]
+    manifest = json.loads((ROOT / "data/manifest.json").read_text())
+    keys = ev.resolve_keys(cfg, "train", manifest)
+    quick = cfg.get("quick", QUICK)
+    if not a.all:
+        keys = [k for k in keys if k[0] in quick or k[2] in quick]
     src = Path(a.candidate).read_text()
     errs = ev.lint(src)
     if errs:
@@ -43,18 +46,24 @@ def main():
         ok, msg = ev.build(Path(a.candidate), exe)
         if not ok:
             print("FAIL build:\n" + msg); return
-        ratios = []
-        for n in names:
-            to = max(3 * base[n]["seconds"], 2.0) if cfg.get("timeout_factor") else cfg.get("timeout_s", 60)
-            status, st, why = ev.run_instance(exe, ROOT / man[n]["file"], to)
+        ratio_of = {}
+        for key, sp, n in keys:
+            inst = manifest["splits"][sp][n]
+            b = base[key]
+            to = max(cfg.get("timeout_factor", 3) * b["seconds"], cfg.get("timeout_min_s", 2.0)) if cfg.get("timeout_factor") else cfg.get("timeout_s", 60)
+            status, st, why = ev.run_instance(exe, ROOT / inst["file"], to)
             if status != "ok":
-                print(f"FAIL {n}: {status}: {why}"); return
-            if st["out_sha256"] != man[n]["ref_sha256"]:
-                print(f"FAIL {n}: wrong Gröbner basis ({st['out_size']} elements, reference {man[n]['ref_size']})"); return
-            r = st["field_ops"] / base[n]["field_ops"]
-            ratios.append(r)
-            print(f"  {n:<18} ops x{r:.3f}  {st['seconds']:.3f}s (seed {base[n]['seconds']:.3f}s)")
-    print(f"PASS on {len(names)} instances; geometric-mean ops ratio {ev.gmean(ratios):.4f}")
+                print(f"FAIL {key}: {status}: {why}"); return
+            if st["out_sha256"] != inst["ref_sha256"]:
+                print(f"FAIL {key}: wrong Gröbner basis ({st['out_size']} elements, reference {inst['ref_size']})"); return
+            r = st["field_ops"] / b["field_ops"]
+            ratio_of[key] = r
+            print(f"  {key:<26} ops x{r:.3f}  {st['seconds']:.3f}s (baseline {b['seconds']:.3f}s)")
+    groups = cfg.get("groups") or {"all": list(ratio_of)}
+    gm = {g: ev.gmean([ratio_of[k] for k in ks if k in ratio_of]) for g, ks in groups.items()}
+    gm = {g: v for g, v in gm.items() if v == v}
+    print(f"PASS on {len(keys)} instances; ops ratio {ev.gmean(list(gm.values())):.4f} "
+          f"(group means: {', '.join(f'{g} {v:.4f}' for g, v in gm.items())})")
 
 
 if __name__ == "__main__":

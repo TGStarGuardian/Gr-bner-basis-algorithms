@@ -34,7 +34,9 @@ def main():
     rows = db.execute("SELECT id, fitness, rationale, source FROM program WHERE status='evaluated' "
                       "ORDER BY fitness DESC LIMIT ?", (a.top,)).fetchall()
     base = json.loads((Path(a.problem) / "baseline_validation.json").read_text())
-    man = json.loads((ROOT / "data/manifest.json").read_text())["splits"]["validation"]
+    manifest = json.loads((ROOT / "data/manifest.json").read_text())
+    cfg = json.loads((Path(a.problem) / "eval.json").read_text())
+    keys = ev.resolve_keys(cfg, "validation", manifest)
     report = []
     for pid, fit, rationale, src in rows:
         with tempfile.TemporaryDirectory() as td:
@@ -45,11 +47,12 @@ def main():
             if not ok:
                 res["error"] = msg; report.append(res); continue
             ratios, tratios, wrong = [], [], []
-            for n in sorted(man):
-                status, st, why = ev.run_instance(exe, ROOT / man[n]["file"], a.timeout)
+            for n, sp, nm in keys:
+                inst = manifest["splits"][sp][nm]
+                status, st, why = ev.run_instance(exe, ROOT / inst["file"], a.timeout)
                 if status != "ok":
                     res["instances"][n] = status; wrong.append(f"{n}:{status}"); continue
-                if st["out_sha256"] != man[n]["ref_sha256"]:
+                if st["out_sha256"] != inst["ref_sha256"]:
                     res["instances"][n] = "WRONG"; wrong.append(f"{n}:WRONG"); continue
                 b = base.get(n)
                 if b:

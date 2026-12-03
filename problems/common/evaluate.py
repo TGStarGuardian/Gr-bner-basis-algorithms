@@ -8,7 +8,8 @@ GB_ROOT must point to the repository root. Usage inside problem.toml:
 Also usable by hand:  evaluate.py --problem DIR --program FILE [--split validation] [--out result.json]
 
 Scores reported (all deterministic except time):
-  ops_ratio        geometric mean over instances of field_ops / baseline field_ops   (Fitness, minimise)
+  ops_ratio        geometric mean over instance groups of the group's geometric mean of
+                   field_ops / baseline field_ops (Fitness, minimise); one group unless eval.json sets "groups"
   time_ratio       geometric mean of (seconds + 0.01) / (baseline seconds + 0.01)
   zero_ratio       reductions to zero / pairs processed, summed over instances
   pairs_ratio      geometric mean of pairs_processed / baseline
@@ -113,11 +114,27 @@ def gmean(xs: list[float]) -> float:
     return math.exp(sum(math.log(max(x, 1e-12)) for x in xs) / len(xs)) if xs else float("nan")
 
 
+def resolve_keys(cfg: dict, split: str, manifest: dict) -> list[tuple[str, str, str]]:
+    """Instance keys -> (key, split, name). Keys are "split:name" or a bare name in `split`.
+    Training uses cfg["instances"]; validation uses cfg["validation"] if given, else the whole split."""
+    if split == "train":
+        keys = cfg["instances"]
+    elif split == "validation" and cfg.get("validation"):
+        keys = cfg["validation"]
+    else:
+        keys = sorted(manifest["splits"][split])
+        keys = [f"{split}:{k}" for k in keys]
+    out = []
+    for k in keys:
+        sp, _, nm = k.partition(":") if ":" in k else (split, "", k)
+        out.append((k, sp, nm))
+    return out
+
+
 def evaluate(problem: Path, program: Path, split: str, timeout_override: float | None = None) -> dict:
     cfg = json.loads((problem / "eval.json").read_text())
     manifest = json.loads((ROOT / "data/manifest.json").read_text())
-    instances = manifest["splits"][split]
-    names = cfg["instances"] if split == "train" else sorted(instances)
+    keys = resolve_keys(cfg, split, manifest)
     baseline_file = problem / f"baseline_{split}.json"
     baseline = json.loads(baseline_file.read_text()) if baseline_file.exists() else None
     source = program.read_text()
@@ -130,44 +147,50 @@ def evaluate(problem: Path, program: Path, split: str, timeout_override: float |
         ok, msg = build(program, exe)
         if not ok:
             return {"passed": False, "feedback": msg}
-        rows, ratios, tratios, pratios, cratios = [], [], [], [], []
+        rows, ratio_of, tratios, pratios, cratios = [], {}, [], [], []
         zeros = pairs = 0
         per = {}
-        for n in names:
-            inst = instances[n]
+        for key, sp, n in keys:
+            inst = manifest["splits"][sp][n]
             ms = ROOT / inst["file"]
+            b = baseline.get(key) if baseline else None
             if timeout_override:
                 to = timeout_override
-            elif baseline and cfg.get("timeout_factor"):
-                to = max(cfg["timeout_factor"] * baseline[n]["seconds"], cfg.get("timeout_min_s", 2.0))
+            elif b and cfg.get("timeout_factor"):
+                to = max(cfg["timeout_factor"] * b["seconds"], cfg.get("timeout_min_s", 2.0))
             else:
                 to = cfg.get("timeout_s", 60.0)
             status, st, why = run_instance(exe, ms, to)
             if status != "ok":
-                return {"passed": False, "feedback": f"{n}: {status}: {why}"}
+                return {"passed": False, "feedback": f"{key}: {status}: {why}"}
             if st["out_sha256"] != inst["ref_sha256"]:
                 return {"passed": False,
-                        "feedback": f"{n}: WRONG Gröbner basis (reduced basis has {st['out_size']} elements, "
+                        "feedback": f"{key}: WRONG Gröbner basis (reduced basis has {st['out_size']} elements, "
                                     f"reference has {inst['ref_size']}). The algorithm must stay correct."}
-            per[n] = st
+            per[key] = st
             zeros += st["zero_reductions"]; pairs += st["pairs_processed"]
-            if baseline:
-                b = baseline[n]
+            if b:
                 r = st["field_ops"] / max(b["field_ops"], 1)
-                ratios.append(r)
+                ratio_of[key] = r
                 tratios.append((st["seconds"] + 0.01) / (b["seconds"] + 0.01))
                 pratios.append((st["pairs_processed"] + 1) / (b["pairs_processed"] + 1))
                 cratios.append((st["matrix_cells"] + 1) / (b["matrix_cells"] + 1))
-                rows.append(f"{n:<18} ops x{r:6.3f}  time {st['seconds']:7.3f}s (seed {b['seconds']:.3f}s)  "
-                            f"zero-red {st['zero_reductions']}/{st['pairs_processed']} (seed {b['zero_reductions']}/{b['pairs_processed']})")
+                rows.append(f"{key:<26} ops x{r:6.3f}  time {st['seconds']:7.3f}s (base {b['seconds']:.3f}s)  "
+                            f"zero-red {st['zero_reductions']}/{st['pairs_processed']} (base {b['zero_reductions']}/{b['pairs_processed']})")
     scores = {"zero_ratio": zeros / max(pairs, 1), "total_field_ops": sum(s["field_ops"] for s in per.values())}
-    if baseline:
-        scores.update(ops_ratio=gmean(ratios), time_ratio=gmean(tratios), pairs_ratio=gmean(pratios),
-                      cells_ratio=gmean(cratios))
+    if ratio_of:
+        groups = cfg.get("groups") or {"all": list(ratio_of)}
+        gm = {g: gmean([ratio_of[k] for k in ks if k in ratio_of]) for g, ks in groups.items()}
+        gm = {g: v for g, v in gm.items() if v == v}            # drop empty groups (NaN)
+        scores.update(ops_ratio=gmean(list(gm.values())), time_ratio=gmean(tratios),
+                      pairs_ratio=gmean(pratios), cells_ratio=gmean(cratios))
+        for g, v in gm.items():
+            scores[f"ops_ratio_{g}"] = v
     if cfg.get("seeds"):
         scores["seed_distance"] = seed_distance(source, [(problem / s).read_text() for s in cfg["seeds"]])
-    head = (f"correct on all {len(names)} {split} instances. ops_ratio={scores.get('ops_ratio', float('nan')):.4f} "
-            f"(field operations relative to the Seed, geometric mean; lower is better), "
+    grp = ", ".join(f"{k[10:]}={v:.4f}" for k, v in scores.items() if k.startswith("ops_ratio_"))
+    head = (f"correct on all {len(keys)} {split} instances. ops_ratio={scores.get('ops_ratio', float('nan')):.4f} "
+            f"(field operations relative to the baseline; geometric mean of the group means: {grp}; lower is better), "
             f"time_ratio={scores.get('time_ratio', float('nan')):.3f}")
     return {"passed": True, "scores": scores, "feedback": head + "\n" + "\n".join(rows), "per_instance": per}
 
