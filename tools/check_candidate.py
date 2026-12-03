@@ -38,7 +38,7 @@ def main():
     if not a.all:
         keys = [k for k in keys if k[0] in quick or k[2] in quick]
     src = Path(a.candidate).read_text()
-    errs = ev.lint(src)
+    errs = ev.lint(src, cfg.get("forbid"))
     if errs:
         print("FAIL lint:\n" + "\n".join(errs)); return
     with tempfile.TemporaryDirectory() as td:

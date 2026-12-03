@@ -88,7 +88,7 @@ def baseline(prob: Path, src: Path, split: str, timeout: float) -> dict:
             status, st, why = ev.run_instance(exe, ROOT / inst["file"], timeout)
             if status == "ok":
                 assert st["out_sha256"] == inst["ref_sha256"], f"{src.name} wrong on {key}"
-                out[key] = {k: st[k] for k in ("field_ops", "seconds", "pairs_processed", "zero_reductions", "matrix_cells")}
+                out[key] = {k: st[k] for k in ("field_ops", "mono_ops", "seconds", "pairs_processed", "zero_reductions", "matrix_cells") if k in st}
             else:
                 out[key] = None
             print(f"  {prob.name:<18} {split:<10} {key:<30} {status} {st['seconds'] if st else why}", flush=True)

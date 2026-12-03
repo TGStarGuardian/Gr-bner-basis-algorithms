@@ -29,6 +29,7 @@ namespace gb {
 // ------------------------------------------------------------------ counters
 struct Counters {
     uint64_t mul = 0, add = 0, inv = 0;
+    uint64_t mono = 0;                    // monomial work: comparisons, divisibility tests, lcms
     uint64_t pairs_created = 0, pairs_processed = 0, zero_reductions = 0;
     uint64_t rounds = 0, max_rows = 0, max_cols = 0, max_nnz = 0, matrix_cells = 0;
     uint64_t basis_size = 0, max_degree = 0;
@@ -91,6 +92,7 @@ struct Mon {
 
 // grevlex: higher degree first; ties broken by the last variable (smaller exponent is larger).
 inline int cmp(const Mon& a, const Mon& b) {
+    C.mono++;
     if (a.deg != b.deg) return a.deg > b.deg ? 1 : -1;
     for (int i = NV - 1; i >= 0; --i)
         if (a.e[i] != b.e[i]) return a.e[i] < b.e[i] ? 1 : -1;
@@ -110,6 +112,7 @@ inline Mon operator*(const Mon& a, const Mon& b) {
     return r;
 }
 inline bool divides(const Mon& a, const Mon& b) {   // a | b
+    C.mono++;
     if (a.deg > b.deg) return false;
     for (int i = 0; i < NV; ++i) if (a.e[i] > b.e[i]) return false;
     return true;
@@ -121,6 +124,7 @@ inline Mon quo(const Mon& b, const Mon& a) {         // b / a, assumes a | b
     return r;
 }
 inline Mon lcm(const Mon& a, const Mon& b) {
+    C.mono++;
     Mon r; int d = 0;
     for (int i = 0; i < NV; ++i) { r.e[i] = std::max(a.e[i], b.e[i]); d += r.e[i]; }
     r.deg = uint16_t(d);

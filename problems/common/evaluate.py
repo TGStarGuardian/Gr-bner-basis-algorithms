@@ -8,7 +8,9 @@ GB_ROOT must point to the repository root. Usage inside problem.toml:
 Also usable by hand:  evaluate.py --problem DIR --program FILE [--split validation] [--out result.json]
 
 Scores reported (all deterministic except time):
-  ops_ratio        geometric mean over instance groups of the group's geometric mean of
+  ops_ratio        (with eval.json "metric": "work", the ratio uses field_ops + mono_ops, and
+                   field_ratio / mono_ratio are reported separately)
+                   geometric mean over instance groups of the group's geometric mean of
                    field_ops / baseline field_ops (Fitness, minimise); one group unless eval.json sets "groups"
   time_ratio       geometric mean of (seconds + 0.01) / (baseline seconds + 0.01)
   zero_ratio       reductions to zero / pairs processed, summed over instances
@@ -40,7 +42,7 @@ from evolver.blocks import parse_blocks  # noqa: E402
 FORBIDDEN = [
     (r"%", "the % operator (coefficient arithmetic must go through Fp; use other index arithmetic)"),
     (r"\braw_\w*|\bRaw\b", "raw access to Fp internals"),
-    (r"\bCounters\b|\bC\s*\.\s*(mul|add|inv)\b|\bC\s*=[^=]", "touching the arithmetic counters"),
+    (r"\bCounters\b|\bC\s*\.\s*(mul|add|inv|mono)\b|\bC\s*=[^=]", "touching the arithmetic counters"),
     (r"#\s*(include|define|pragma|undef|if)", "preprocessor directives"),
     (r"\b(asm|__asm__|memcpy|memset|memmove|reinterpret_cast|bit_cast|union)\b", "low-level memory access"),
     (r"\b(system|popen|fopen|freopen|ifstream|ofstream|fstream|getenv|exit|abort|fork|thread|async)\b",
@@ -55,11 +57,11 @@ def strip_comments(code: str) -> str:
     return re.sub(r'"(\\.|[^"\\])*"', '""', code)
 
 
-def lint(source: str) -> list[str]:
+def lint(source: str, extra: list | None = None) -> list[str]:
     errors = []
     for b in parse_blocks(source):
         code = strip_comments(b.body)
-        for pat, why in FORBIDDEN:
+        for pat, why in FORBIDDEN + [tuple(x) for x in (extra or [])]:
             m = re.search(pat, code)
             if m:
                 line = b.body[: b.body.find(m.group(0))].count("\n") + 1 if m.group(0) in b.body else "?"
@@ -139,7 +141,7 @@ def evaluate(problem: Path, program: Path, split: str, timeout_override: float |
     baseline = json.loads(baseline_file.read_text()) if baseline_file.exists() else None
     source = program.read_text()
 
-    errs = lint(source)
+    errs = lint(source, cfg.get("forbid"))
     if errs:
         return {"passed": False, "feedback": "lint failed (rules in the problem description):\n" + "\n".join(errs)}
     with tempfile.TemporaryDirectory() as td:
@@ -148,6 +150,7 @@ def evaluate(problem: Path, program: Path, split: str, timeout_override: float |
         if not ok:
             return {"passed": False, "feedback": msg}
         rows, ratio_of, tratios, pratios, cratios = [], {}, [], [], []
+        ratio_f, ratio_m = [], []
         zeros = pairs = 0
         per = {}
         for key, sp, n in keys:
@@ -170,7 +173,12 @@ def evaluate(problem: Path, program: Path, split: str, timeout_override: float |
             per[key] = st
             zeros += st["zero_reductions"]; pairs += st["pairs_processed"]
             if b:
-                r = st["field_ops"] / max(b["field_ops"], 1)
+                if cfg.get("metric") == "work":       # field operations + monomial operations
+                    r = (st["field_ops"] + st.get("mono_ops", 0)) / max(b["field_ops"] + b.get("mono_ops", 0), 1)
+                    ratio_f.append(st["field_ops"] / max(b["field_ops"], 1))
+                    ratio_m.append((st.get("mono_ops", 0) + 1) / (b.get("mono_ops", 0) + 1))
+                else:
+                    r = st["field_ops"] / max(b["field_ops"], 1)
                 ratio_of[key] = r
                 tratios.append((st["seconds"] + 0.01) / (b["seconds"] + 0.01))
                 pratios.append((st["pairs_processed"] + 1) / (b["pairs_processed"] + 1))
@@ -186,6 +194,8 @@ def evaluate(problem: Path, program: Path, split: str, timeout_override: float |
                       pairs_ratio=gmean(pratios), cells_ratio=gmean(cratios))
         for g, v in gm.items():
             scores[f"ops_ratio_{g}"] = v
+        if ratio_f:
+            scores.update(field_ratio=gmean(ratio_f), mono_ratio=gmean(ratio_m))
     if cfg.get("seeds"):
         scores["seed_distance"] = seed_distance(source, [(problem / s).read_text() for s in cfg["seeds"]])
     grp = ", ".join(f"{k[10:]}={v:.4f}" for k, v in scores.items() if k.startswith("ops_ratio_"))

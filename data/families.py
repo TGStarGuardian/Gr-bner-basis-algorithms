@@ -308,3 +308,19 @@ def line_mq(nv: int, neq: int, p: int, seed: int):
         coef = _quad_through(conds, mons, free, rng, p)
         polys.append(_sum([_term(c, dict(zip(xs, e))) for e, c in coef.items()]))
     return xs, polys
+
+
+def mixed_degree(nv: int, p: int, seed: int, density: float = 1.0):
+    """Square system whose i-th equation is a random polynomial of degree i+1 (i = 1..nv), dense
+    (density 1) or with each monomial kept with probability `density` (pure powers always kept)."""
+    rng = random.Random(seed)
+    xs = [f"x{i}" for i in range(1, nv + 1)]
+    polys = []
+    for k in range(nv):
+        d = k + 2
+        terms = []
+        for e in _monomials(nv, d):
+            if sum(e) == 0 or max(e) == sum(e) == d or rng.random() < density:
+                terms.append(_term(rng.randrange(1, p), dict(zip(xs, e))))
+        polys.append(_sum(terms))
+    return xs, polys

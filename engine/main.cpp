@@ -47,13 +47,13 @@ int main(int argc, char** argv) {
         "{\"field_ops\": %llu, \"alg_field_ops\": %llu, \"mul\": %llu, \"add\": %llu, \"inv\": %llu, "
         "\"pairs_created\": %llu, \"pairs_processed\": %llu, \"zero_reductions\": %llu, \"rounds\": %llu, "
         "\"max_rows\": %llu, \"max_cols\": %llu, \"max_nnz\": %llu, \"matrix_cells\": %llu, "
-        "\"basis_size\": %llu, \"reduced_size\": %zu, \"max_degree\": %llu, \"seconds\": %.6f}\n",
+        "\"basis_size\": %llu, \"reduced_size\": %zu, \"max_degree\": %llu, \"mono_ops\": %llu, \"seconds\": %.6f}\n",
         (unsigned long long)C.field_ops(), (unsigned long long)alg_ops, (unsigned long long)C.mul,
         (unsigned long long)C.add, (unsigned long long)C.inv, (unsigned long long)C.pairs_created,
         (unsigned long long)C.pairs_processed, (unsigned long long)C.zero_reductions,
         (unsigned long long)C.rounds, (unsigned long long)C.max_rows, (unsigned long long)C.max_cols,
         (unsigned long long)C.max_nnz, (unsigned long long)C.matrix_cells, (unsigned long long)C.basis_size,
-        R.size(), (unsigned long long)C.max_degree, secs);
+        R.size(), (unsigned long long)C.max_degree, (unsigned long long)C.mono, secs);
     if (argc > 3) std::fclose(s);
     return 0;
 }
